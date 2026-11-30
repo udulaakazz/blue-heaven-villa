@@ -1,0 +1,104 @@
+---
+import { villaPhotos } from '../data/galleryPhotos';
+import { villaAddress, villaEmail, villaInstagramUrl, villaName, villaPhoneDigits } from '../data/villaContact';
+import { pageUrl } from '../lib/page-url.mjs';
+
+interface Props {
+  title: string;
+  description: string;
+  image: { src: string; alt: string; width: number; height: number };
+  breadcrumb?: string;
+  parentBreadcrumb?: { name: string; path: string };
+  articleHeadline?: string;
+}
+
+const { title, description, image, breadcrumb, parentBreadcrumb, articleHeadline } = Astro.props;
+const { site, url } = Astro;
+const isHome = url.pathname === '/';
+const documentTitle = isHome ? `${villaName} | ${title}` : `${title} | ${villaName}`;
+const canonical = site && pageUrl(url.pathname, site);
+const imageUrl = site && new URL(image.src, site).href;
+const graph: Record<string, unknown>[] = [];
+
+if (site && canonical && imageUrl) {
+  const homeUrl = pageUrl('/', site);
+  const villaId = `${homeUrl}#villa`;
+
+  if (isHome) {
+    graph.push(
+      {
+        '@type': 'WebSite',
+        '@id': `${homeUrl}#website`,
+        url: homeUrl,
+        name: villaName,
+        inLanguage: 'en',
+        publisher: { '@id': villaId },
+      },
+      {
+        '@type': 'LodgingBusiness',
+        '@id': villaId,
+        url: homeUrl,
+        name: villaName,
+        description,
+        image: [imageUrl, new URL(villaPhotos.bedroom.src, site).href, new URL(villaPhotos.veranda.src, site).href],
+        telephone: `+${villaPhoneDigits}`,
+        email: villaEmail,
+        address: { '@type': 'PostalAddress', ...villaAddress },
+        sameAs: [villaInstagramUrl],
+      },
+    );
+  }
+
+  const pageName = breadcrumb ?? articleHeadline;
+  if (pageName) {
+    const items = [{ name: 'Home', item: homeUrl }];
+    if (parentBreadcrumb) {
+      items.push({ name: parentBreadcrumb.name, item: pageUrl(parentBreadcrumb.path, site) });
+    }
+    items.push({ name: pageName, item: canonical });
+
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item })),
+    });
+  }
+
+  if (articleHeadline) {
+    graph.push({
+      '@type': 'Article',
+      '@id': `${canonical}#article`,
+      mainEntityOfPage: canonical,
+      headline: articleHeadline,
+      description,
+      image: [imageUrl],
+      inLanguage: 'en',
+      publisher: { '@id': villaId, '@type': 'LodgingBusiness', name: villaName, url: homeUrl },
+    });
+  }
+}
+
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c');
+---
+
+<title>{documentTitle}</title>
+<meta name="description" content={description} />
+<meta name="robots" content="max-image-preview:large" />
+<link rel="icon" type="image/png" sizes="64x64" href="/blue-heaven.png" />
+{canonical && <link rel="canonical" href={canonical} />}
+
+<meta property="og:type" content={articleHeadline ? 'article' : 'website'} />
+<meta property="og:site_name" content={villaName} />
+<meta property="og:title" content={documentTitle} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={canonical} />}
+{imageUrl && (
+  <>
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content={String(image.width)} />
+    <meta property="og:image:height" content={String(image.height)} />
+    <meta property="og:image:alt" content={image.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </>
+)}
+
+{graph.length > 0 && <script type="application/ld+json" is:inline set:html={jsonLd} />}

@@ -1,0 +1,133 @@
+---
+import type { GalleryPhoto } from '../data/galleryPhotos';
+
+interface Props {
+  photo: GalleryPhoto;
+  featured?: 'wide' | 'detail';
+  wideTile?: boolean;
+}
+
+const { photo, featured, wideTile } = Astro.props;
+const { id, src, thumbnail, width, height, caption, alt } = photo;
+const middleSource = featured ? `, /images/gallery/${id}-960.webp 960w` : '';
+const sizes = {
+  wide: '(max-width: 600px) 90vw, (max-width: 1920px) 62vw, 1070px',
+  detail: '(max-width: 600px) 1px, (max-width: 1920px) 27vw, 460px',
+};
+const tileSizes = `auto, (max-width: 760px) 44vw, (max-width: 1920px) ${wideTile ? '60vw' : '30vw'}, ${wideTile ? '1130px' : '560px'}`;
+---
+
+<a
+  class:list={['gallery-photo', { 'feature-wide': featured === 'wide', 'feature-detail': featured === 'detail' }]}
+  href={src}
+  data-photo-preview={id}
+  data-featured-photo={featured ? '' : undefined}
+  aria-label={`View photo of ${caption}`}
+>
+  <span class="photo-frame">
+    <img
+      data-entrance={featured ? 'cover' : undefined}
+      src={thumbnail}
+      srcset={`${thumbnail} 540w${middleSource}, ${src} ${width}w`}
+      sizes={featured ? sizes[featured] : tileSizes}
+      width={width}
+      height={height}
+      alt={alt}
+      loading={featured ? 'eager' : 'lazy'}
+      fetchpriority={featured === 'wide' ? 'high' : undefined}
+      decoding="async"
+    />
+  </span>
+  <span class="photo-caption">
+    <span>{caption}</span>
+    <span class="photo-expand" aria-hidden="true"></span>
+  </span>
+</a>
+
+<style>
+  .gallery-photo {
+    display: block;
+    text-decoration: none;
+  }
+
+  .photo-frame {
+    display: block;
+    overflow: hidden;
+    border-radius: 0.15rem;
+    background: var(--sand);
+  }
+
+  .photo-frame img {
+    width: 100%;
+    height: var(--gallery-tile-height);
+    object-fit: cover;
+    transition: transform 700ms var(--motion-ease, ease-out);
+  }
+
+  .feature-wide img {
+    height: auto;
+    aspect-ratio: 2.12;
+    object-position: 50% 57%;
+  }
+
+  .feature-detail .photo-frame { border-start-end-radius: clamp(2rem, 6vw, 6rem); }
+
+  .feature-detail img {
+    height: auto;
+    aspect-ratio: 1 / 1.03;
+    object-position: 48% center;
+  }
+
+  .photo-caption {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: 0.35rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: clamp(0.875rem, 1.1vw, 1rem);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .photo-expand {
+    position: relative;
+    display: grid;
+    width: 1.55rem;
+    height: 1.55rem;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--accent);
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+  }
+
+  .photo-expand::before,
+  .photo-expand::after {
+    position: absolute;
+    width: 0.57rem;
+    height: 1px;
+    background: currentColor;
+    content: '';
+  }
+
+  .photo-expand::after { rotate: 90deg; }
+
+  .gallery-photo:is(:hover, :focus-visible) .photo-expand {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .gallery-photo:hover img { transform: scale(1.035); }
+  }
+
+  @media (max-width: 600px) {
+    .feature-wide img { aspect-ratio: 1.22; }
+    .feature-detail { display: none; }
+  }
+</style>

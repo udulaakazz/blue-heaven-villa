@@ -1,0 +1,290 @@
+---
+import { villaWhatsAppUrl } from '../data/villaContact';
+
+interface Props {
+  id: string;
+  layout?: 'section' | 'compact' | 'dialog';
+}
+
+const { id, layout = 'section' } = Astro.props;
+const compact = layout === 'compact';
+const guestCounts = Array.from({ length: 13 }, (_, count) => count);
+const replyNoteId = layout !== 'section' ? `${id}-reply-note` : undefined;
+---
+
+<form
+  id={id}
+  class:list={['booking-form', { compact, 'dialog-form': layout === 'dialog' }]}
+  aria-label={compact ? 'Quick stay planner' : 'Stay dates and guests'}
+  aria-describedby={replyNoteId}
+  tabindex={compact ? -1 : undefined}
+  data-stay-form
+>
+  <label>
+    <span>Check-in</span>
+    <input name="arrival" type="date" max="9999-12-30" required />
+  </label>
+  <label>
+    <span>Check-out</span>
+    <input name="departure" type="date" max="9999-12-31" required />
+  </label>
+  <label>
+    <span>Adults</span>
+    <span class="select-wrap">
+      <select name="adults">
+        {guestCounts.slice(1).map((count) => <option value={count}>{count}</option>)}
+      </select>
+    </span>
+  </label>
+  <label>
+    <span>Children</span>
+    <span class="select-wrap">
+      <select name="children">
+        {guestCounts.map((count) => <option value={count}>{count}</option>)}
+      </select>
+    </span>
+  </label>
+  <button class="button button-solid whatsapp-button" type="submit" disabled>Continue on WhatsApp</button>
+  {replyNoteId && <p id={replyNoteId} class="reply-note">We usually reply within minutes.</p>}
+  <noscript><p class="form-message"><a class="text-link" href={villaWhatsAppUrl} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a> to ask about availability.</p></noscript>
+</form>
+
+<script>
+  import { villaWhatsAppMessageUrl } from '../data/villaContact';
+
+  const villaCalendar = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const messageDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  for (const planner of document.querySelectorAll<HTMLFormElement>('[data-stay-form]')) {
+    const arrival = planner.querySelector<HTMLInputElement>('[name="arrival"]')!;
+    const departure = planner.querySelector<HTMLInputElement>('[name="departure"]')!;
+    const submit = planner.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+    function updateDateLimits() {
+      arrival.min = villaCalendar.format(new Date());
+      const nextDay = (arrival.validity.valid && arrival.valueAsDate) || new Date(arrival.min);
+      nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+      departure.min = nextDay.toISOString().slice(0, 10);
+    }
+
+    updateDateLimits();
+    planner.addEventListener('focusin', updateDateLimits);
+    arrival.addEventListener('input', updateDateLimits);
+
+    planner.addEventListener('submit', (event) => {
+      event.preventDefault();
+      updateDateLimits();
+      if (!planner.reportValidity()) return;
+
+      const details = new FormData(planner);
+      const message = [
+        "Hello Blue Heaven Villa! I'd like to book a stay.",
+        '',
+        `Check-in: ${messageDate.format(new Date(arrival.value))}`,
+        `Check-out: ${messageDate.format(new Date(departure.value))}`,
+        `Adults: ${details.get('adults')}`,
+        `Children: ${details.get('children')}`,
+        '',
+        'Could you please confirm availability and the total price? Thank you!',
+      ].join('\n');
+
+      window.open(villaWhatsAppMessageUrl(message), '_blank', 'noopener,noreferrer');
+    });
+
+    submit.disabled = false;
+  }
+</script>
+
+<style>
+  .booking-form {
+    --control-height: 3.15rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1.3fr)) repeat(2, minmax(0, 0.75fr)) max-content;
+    align-content: center;
+    align-items: end;
+    gap: clamp(0.75rem, 1.7vw, 1.85rem);
+    padding: clamp(1.35rem, 3vw, 2.4rem);
+    background: var(--paper);
+    color: var(--ink);
+    text-align: start;
+  }
+
+  label {
+    display: grid;
+    min-width: 0;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  input,
+  select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height);
+    padding: 0 0.72rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  input::-webkit-calendar-picker-indicator {
+    margin: 0;
+    opacity: 0.72;
+    cursor: pointer;
+  }
+
+  .select-wrap { position: relative; }
+
+  select {
+    padding-right: 1.65rem;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .select-wrap::after {
+    position: absolute;
+    top: calc(50% - 0.3rem);
+    right: 0.9rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(45deg);
+    pointer-events: none;
+    content: '';
+  }
+
+  .whatsapp-button {
+    min-height: var(--control-height);
+    padding-inline: 0.65rem;
+  }
+
+  .whatsapp-button:disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+
+  .reply-note,
+  noscript { grid-column: 1 / -1; }
+
+  .reply-note {
+    margin: 0;
+    padding-block-start: 0.6rem;
+    border-block-start: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .form-message { margin: 0; }
+
+  .compact {
+    --control-height: 2.75rem;
+    max-width: 70rem;
+    grid-template-columns: repeat(2, minmax(0, 1.35fr)) repeat(2, minmax(0, 0.8fr)) max-content;
+    gap: 0.625rem 0;
+    margin-inline: auto;
+    padding: 0.95rem clamp(0.9rem, 2.2vw, 1.65rem) 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--white);
+    box-shadow: 0 0.5rem 1.8rem rgb(var(--photo-shade) / 20%);
+    scroll-margin-block-start: 1rem;
+  }
+
+  .compact label { gap: 0.075rem; }
+
+  .compact label > span:first-child {
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+  }
+
+  .compact :is(input, select) {
+    padding-inline-start: 0;
+    border: 0;
+    background: transparent;
+    font-weight: 500;
+  }
+
+  .compact input { padding-inline-end: 0.15rem; }
+  .compact input::-webkit-date-and-time-value { text-align: start; }
+  .compact .select-wrap::after { right: 0.35rem; }
+
+  .compact .whatsapp-button {
+    min-height: 3rem;
+    align-self: center;
+    padding-inline: clamp(1.1rem, 2.2vw, 1.75rem);
+    white-space: nowrap;
+  }
+
+  @media (min-width: 801px) {
+    .compact label { padding-inline-end: clamp(0.65rem, 1.55vw, 1.4rem); }
+
+    .compact label + label {
+      padding-inline-start: clamp(0.75rem, 1.65vw, 1.5rem);
+      border-inline-start: 1px solid var(--line);
+    }
+  }
+
+  @media (max-width: 800px) {
+    .booking-form {
+      --control-height: 2.8rem;
+      max-width: 34rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem 0.85rem;
+      margin-inline: auto;
+      padding: 1.1rem;
+    }
+
+    label { gap: 0.4rem; }
+    .whatsapp-button { grid-column: 1 / -1; min-height: 3rem; }
+
+    .compact {
+      max-width: 34rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      padding: 0.9rem;
+    }
+
+    .compact label { border-block-end: 1px solid var(--line-strong); }
+  }
+
+  @media (max-width: 350px) {
+    .booking-form:not(.compact, .dialog-form) { padding: 0.9rem; }
+    input, select { padding-left: 0.45rem; }
+  }
+
+  .dialog-form {
+    --control-height: 3rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.75rem;
+    padding: 0;
+    background: transparent;
+  }
+
+  .dialog-form :is(input, select) { border-radius: 0.45rem; }
+  .dialog-form input::-webkit-date-and-time-value { text-align: start; }
+
+  .dialog-form .whatsapp-button {
+    grid-column: 1 / -1;
+    margin-block-start: 0.25rem;
+  }
+</style>

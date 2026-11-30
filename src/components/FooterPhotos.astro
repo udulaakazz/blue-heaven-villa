@@ -1,0 +1,190 @@
+---
+import { footerGalleryPhotos } from '../data/galleryPhotos';
+---
+
+<div class="photo-strip">
+  <button
+    class="photo-motion"
+    type="button"
+    aria-label="Pause photo strip"
+    aria-controls="footer-photo-viewport"
+    hidden
+  >
+    <span aria-hidden="true"></span>
+  </button>
+
+  <div id="footer-photo-viewport" class="photo-viewport" role="group" aria-label="Villa and Ahangama photos" data-footer-gallery>
+    {[false, true].map((repeated) => (
+      <div class="photo-set" aria-hidden={repeated ? 'true' : undefined} hidden={repeated}>
+        {footerGalleryPhotos.map(({ src, width, height, caption }) => (
+          <a
+            href={src}
+            data-gallery-open={src}
+            aria-label={`View photo of ${caption.toLowerCase()}`}
+            tabindex={repeated ? -1 : undefined}
+          >
+            <img src={src} width={width} height={height} alt="" loading="lazy" decoding="async" />
+          </a>
+        ))}
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  const viewport = document.querySelector<HTMLElement>('#footer-photo-viewport')!;
+  const [firstSet, repeatedSet] = viewport.querySelectorAll<HTMLElement>('.photo-set');
+  const motionButton = document.querySelector<HTMLButtonElement>('.photo-motion')!;
+  const gallery = document.querySelector<HTMLDialogElement>('#villa-gallery');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const canHover = matchMedia('(hover: hover)');
+  const pixelsPerMillisecond = 0.035;
+
+  let visible = false;
+  let paused = false;
+  let frame = 0;
+  let previousTime = 0;
+  let fractionalDistance = 0;
+  let loopWidth = firstSet.getBoundingClientRect().width;
+
+  function advance(time: number) {
+    frame = requestAnimationFrame(advance);
+    const elapsed = previousTime ? Math.min(time - previousTime, 50) : 0;
+    previousTime = time;
+
+    if (gallery?.open || viewport.matches(':focus-within') || (canHover.matches && viewport.matches(':hover'))) return;
+
+    fractionalDistance += elapsed * pixelsPerMillisecond;
+    const distance = Math.floor(fractionalDistance);
+    if (distance === 0 || loopWidth === 0) return;
+    fractionalDistance -= distance;
+
+    // The matching photo in the first set is at the same point in the viewport.
+    viewport.scrollLeft = (viewport.scrollLeft + distance) % loopWidth;
+  }
+
+  function updatePlayback() {
+    cancelAnimationFrame(frame);
+    previousTime = 0;
+    if (visible && !paused && !reducedMotion.matches) frame = requestAnimationFrame(advance);
+  }
+
+  function setPaused(next: boolean) {
+    if (paused === next) return;
+    paused = next;
+    motionButton.toggleAttribute('data-paused', paused);
+    motionButton.setAttribute('aria-label', paused ? 'Play photo strip' : 'Pause photo strip');
+    updatePlayback();
+  }
+
+  function applyMotionPreference() {
+    repeatedSet.hidden = reducedMotion.matches;
+    motionButton.hidden = reducedMotion.matches;
+    updatePlayback();
+  }
+
+  motionButton.addEventListener('click', () => setPaused(!paused));
+  viewport.addEventListener('pointerdown', () => setPaused(true));
+  viewport.addEventListener('wheel', (event) => {
+    if (event.deltaX || event.shiftKey) setPaused(true);
+  }, { passive: true });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    updatePlayback();
+  }).observe(viewport);
+
+  new ResizeObserver(() => {
+    loopWidth = firstSet.getBoundingClientRect().width;
+  }).observe(firstSet);
+
+  reducedMotion.addEventListener('change', applyMotionPreference);
+  applyMotionPreference();
+</script>
+
+<style>
+  .photo-strip {
+    --photo-height: clamp(11.75rem, 19vw, 23rem);
+    --photo-gap: 3px;
+    position: relative;
+    border-block: var(--photo-gap) solid var(--dark);
+  }
+
+  .photo-viewport {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photo-viewport {
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) var(--dark);
+    }
+  }
+
+  .photo-set {
+    display: flex;
+    flex: none;
+    gap: var(--photo-gap);
+    padding-inline-end: var(--photo-gap);
+  }
+
+  .photo-set[hidden] { display: none; }
+
+  .photo-set a {
+    flex: none;
+    width: var(--photo-height);
+    overflow: hidden;
+  }
+
+  .photo-set a:nth-child(even) { width: calc(var(--photo-height) * 1.23); }
+  .photo-set a:focus-visible { outline-offset: -5px; }
+
+  .photo-set img {
+    width: 100%;
+    height: var(--photo-height);
+    object-fit: cover;
+    transition: transform 300ms ease;
+  }
+
+  .photo-set a:nth-child(2) img { object-position: 63% center; }
+
+  @media (hover: hover) {
+    .photo-set a:hover img { transform: scale(1.06); }
+  }
+
+  .photo-motion {
+    position: absolute;
+    z-index: 1;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--white) 65%, transparent);
+    border-radius: 50%;
+    background: var(--dark);
+    color: var(--white);
+    cursor: pointer;
+  }
+
+  .photo-motion:not([hidden]) { display: grid; }
+
+  .photo-motion span {
+    width: 0.57rem;
+    height: 0.7rem;
+    border-inline: 2px solid currentColor;
+  }
+
+  .photo-motion[data-paused] span {
+    width: 0;
+    height: 0;
+    margin-left: 0.15rem;
+    border: solid transparent;
+    border-width: 0.37rem 0 0.37rem 0.62rem;
+    border-left-color: currentColor;
+  }
+</style>

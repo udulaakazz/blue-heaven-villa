@@ -1,0 +1,220 @@
+---
+import { villaPhotos } from '../data/galleryPhotos';
+import { villaDetails } from '../data/villaDetails';
+
+const galleryCards = [villaPhotos.courtyard, villaPhotos.lounge, villaPhotos.bedroom, villaPhotos.kitchen];
+---
+
+<section id="villa-details" class="villa-details page-width" aria-labelledby="villa-details-title">
+  <div class="details-content">
+    <h2 id="villa-details-title" data-reveal>Villa details at a glance</h2>
+    <dl data-reveal>
+      {villaDetails.map(({ label, value }) => (
+        <div>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+
+  <div class="details-photo">
+    <figure>
+      <img
+        data-reveal="photo"
+        src="/images/villa/lounge-seating.webp"
+        alt="A timber-toned sectional sofa in the upstairs lounge"
+        width="960"
+        height="640"
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption data-reveal>A place to unwind after a day on the coast.</figcaption>
+    </figure>
+    <a class="button" href="#booking" data-open-stay aria-haspopup="dialog" aria-controls="stay-dialog">Plan your stay</a>
+  </div>
+</section>
+
+<section id="gallery" class="villa-spaces" aria-labelledby="villa-spaces-title">
+  <h2 id="villa-spaces-title" data-reveal>Spaces to slow down</h2>
+  <div class="spaces-grid" data-reveal-group>
+    {galleryCards.map(({ src, width, height, caption }) => (
+      <a class="space" href={src} data-gallery-open={src} aria-label={`View photo of ${caption.toLowerCase()}`} data-reveal="photo">
+        <img src={src} width={width} height={height} alt="" loading="lazy" decoding="async" />
+        <span>{caption}</span>
+      </a>
+    ))}
+  </div>
+  <a class="button spaces-gallery" href="/gallery/">View full gallery</a>
+</section>
+
+<style>
+  .spaces-gallery {
+    display: flex;
+    width: fit-content;
+    margin: clamp(1.75rem, 4vw, 3.5rem) auto 0;
+  }
+
+  .villa-details {
+    --column-space: clamp(1.75rem, 4.8vw, 5.75rem);
+    --column-bottom: clamp(1rem, 1.5vw, 1.75rem);
+    display: grid;
+    grid-template-columns: minmax(0, 37.8%) minmax(0, 1fr);
+    grid-template-areas: 'photo facts';
+    padding-block: clamp(4.5rem, 8.2vw, 10rem) clamp(4rem, 7.4vw, 8rem);
+  }
+
+  .details-photo {
+    grid-area: photo;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: clamp(1.5rem, 2.4vw, 3rem);
+    padding: clamp(0.35rem, 0.65vw, 0.75rem) var(--column-space) var(--column-bottom) 0;
+  }
+
+  .details-photo figure { width: 100%; margin: 0; }
+
+  .details-photo img {
+    width: 100%;
+    aspect-ratio: 1.685;
+    object-fit: cover;
+  }
+
+  .details-photo figcaption {
+    max-width: 24ch;
+    margin-top: clamp(1.35rem, 2.65vw, 3rem);
+    font: 600 clamp(1.65rem, 1.85vw, 2.35rem) / 1.13 var(--editorial);
+    text-wrap: pretty;
+  }
+
+  .details-photo .button {
+    min-width: clamp(9.5rem, 12.6vw, 15rem);
+    min-height: clamp(2.75rem, 2.8vw, 3.35rem);
+    font-size: clamp(0.875rem, 0.94vw, 1.125rem);
+  }
+
+  h2 {
+    margin: 0;
+    font: 600 clamp(2.5rem, 3.25vw, 4rem) / 1.1 var(--editorial);
+    letter-spacing: -0.024em;
+  }
+
+  .details-content {
+    grid-area: facts;
+    padding-inline-start: var(--column-space);
+    padding-block-end: var(--column-bottom);
+    border-inline-start: 1px solid var(--line);
+  }
+
+  dl {
+    margin: clamp(2.75rem, 5.45vw, 6.65rem) 0 0;
+    font-size: clamp(1rem, 0.95vw, 1.125rem);
+  }
+
+  dl div {
+    display: flex;
+    min-height: clamp(3.2rem, 3.25vw, 3.9rem);
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(0.65rem, 1.5vw, 1.75rem);
+    padding: 0.7rem 0.6rem;
+    border-top: 1px solid var(--line);
+  }
+
+  dl div:last-child { border-bottom: 1px solid var(--line); }
+  dt { flex: 0 0 auto; color: var(--muted); }
+  dd { margin: 0; text-align: end; }
+
+  .villa-spaces {
+    max-width: var(--page-max);
+    margin-inline: auto;
+    padding-block: 0 clamp(4.5rem, 8vw, 8rem);
+  }
+
+  .villa-spaces h2 {
+    margin: 0 var(--gutter) clamp(1.5rem, 2.7vw, 3.25rem);
+    font-size: clamp(3.25rem, 6.65vw, 8.1rem);
+    line-height: 1;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .spaces-grid {
+    display: grid;
+    grid-template-columns: 0.77fr 1.16fr 0.89fr 1.03fr;
+    align-items: center;
+    gap: clamp(0.9rem, 2.6vw, 3.25rem);
+  }
+
+  .space {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    align-items: flex-end;
+    isolation: isolate;
+    overflow: hidden;
+    aspect-ratio: 0.59;
+    padding: clamp(0.9rem, 2.55vw, 3rem);
+    background: var(--dark);
+    color: var(--white);
+    text-decoration: none;
+  }
+
+  .space:nth-child(2) { aspect-ratio: 1.45; }
+  .space:nth-child(3) { aspect-ratio: 0.88; }
+  .space:nth-child(4) { aspect-ratio: 0.78; }
+
+  .space img,
+  .space::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .space img {
+    object-fit: cover;
+    transition: transform 700ms var(--motion-ease, ease-out);
+  }
+
+  .space:first-child img { object-position: 59% center; }
+  .space:nth-child(4) img { object-position: 53% center; }
+
+  .space::after {
+    background: linear-gradient(180deg, transparent 30%, rgb(var(--photo-shade) / 17%) 54%, rgb(var(--photo-shade) / 90%));
+    content: '';
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .space:hover img { transform: scale(1.045); }
+  }
+  .space:focus-visible { outline-offset: -5px; }
+  .space span { font: 600 clamp(1.25rem, 1.55vw, 1.85rem) / 1.08 var(--editorial); }
+
+  @media (max-width: 800px) {
+    .villa-details {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'facts' 'photo';
+      gap: 2.25rem;
+    }
+
+    .details-content { padding: 0; border: 0; }
+    .details-photo { gap: 1.5rem; padding: 0; }
+    dl { margin-top: 1.65rem; }
+
+    .spaces-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+      margin-inline: var(--gutter);
+    }
+
+    .space:nth-child(n) { aspect-ratio: 1; padding: 0.9rem; }
+  }
+
+  @media (max-width: 380px) {
+    dl div { padding-inline: 0.25rem; }
+  }
+</style>

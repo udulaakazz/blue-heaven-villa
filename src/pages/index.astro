@@ -1,0 +1,228 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import FooterPhotos from '../components/FooterPhotos.astro';
+import AhangamaStories from '../components/AhangamaStories.astro';
+import AroundAhangama from '../components/AroundAhangama.astro';
+import GuestReviews from '../components/GuestReviews.astro';
+import StayForm from '../components/StayForm.astro';
+import StayPlanner from '../components/StayPlanner.astro';
+import SurfAhangama from '../components/SurfAhangama.astro';
+import VillaFeatures from '../components/VillaFeatures.astro';
+import VillaIntro from '../components/VillaIntro.astro';
+import VillaSpaces from '../components/VillaSpaces.astro';
+
+const heroPhoto = {
+  src: '/images/villa/garden-veranda.webp',
+  alt: 'The shaded dining veranda along the garden path at Blue Heaven Villa',
+  width: 1600,
+  height: 1067,
+};
+---
+
+<SiteLayout
+  title="Villa Stay in Ahangama, Sri Lanka"
+  description="Stay near Kabalana Beach at Blue Heaven Villa in Ahangama, Sri Lanka. Explore the garden courtyard and four-poster bedrooms, and enquire directly on WhatsApp."
+  image={heroPhoto}
+  overlayHeader
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-photo">
+      <img
+        class="hero-media"
+        data-entrance="cover"
+        {...heroPhoto}
+        srcset={`/images/gallery/garden-veranda-540.webp 540w, ${heroPhoto.src} ${heroPhoto.width}w`}
+        sizes="(max-aspect-ratio: 3/2) 150svh, 100vw"
+        fetchpriority="high"
+      />
+    </div>
+    <video
+      id="villa-film"
+      class="hero-media"
+      data-src="/videos/blue-heaven-hero.mp4"
+      aria-hidden="true"
+      muted
+      loop
+      playsinline
+      preload="none"
+    ></video>
+
+    <div class="hero-top page-width">
+      <p data-entrance>Ahangama, Sri Lanka</p>
+      <button class="film-button" type="button" aria-controls="villa-film" data-paused hidden>
+        <span class="film-icon" aria-hidden="true"></span>
+        <span data-film-label>Play villa film</span>
+      </button>
+    </div>
+    <h1 id="hero-title" aria-label="Blue Heaven Villa" data-entrance="title">Blue Heaven</h1>
+
+    <div class="page-width" data-entrance="booking">
+      <StayForm id="hero-booking" layout="compact" />
+    </div>
+  </section>
+
+  <VillaIntro />
+  <VillaFeatures />
+  <VillaSpaces />
+  <SurfAhangama />
+  <GuestReviews />
+  <AroundAhangama />
+  <AhangamaStories />
+  <StayPlanner />
+  <FooterPhotos />
+</SiteLayout>
+
+<script>
+  const film = document.querySelector<HTMLVideoElement>('#villa-film')!;
+  const filmButton = document.querySelector<HTMLButtonElement>('.film-button')!;
+  const filmLabel = filmButton.querySelector('[data-film-label]')!;
+
+  function updateFilmButton() {
+    filmLabel.textContent = film.paused ? 'Play villa film' : 'Pause villa film';
+    filmButton.toggleAttribute('data-paused', film.paused);
+  }
+
+  film.addEventListener('playing', () => {
+    film.setAttribute('data-ready', '');
+  });
+  film.addEventListener('play', updateFilmButton);
+  film.addEventListener('pause', updateFilmButton);
+  film.addEventListener('error', () => {
+    film.removeAttribute('data-ready');
+    filmButton.hidden = true;
+  });
+
+  filmButton.addEventListener('click', () => {
+    if (!film.paused) {
+      film.pause();
+      return;
+    }
+
+    if (!film.hasAttribute('src') && film.dataset.src) film.src = film.dataset.src;
+    void film.play().catch(updateFilmButton);
+  });
+  filmButton.hidden = false;
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    min-height: 100svh;
+    grid-template-rows: auto 1fr auto;
+    row-gap: clamp(0.875rem, 1.7vw, 1.5rem);
+    padding-block: calc(var(--header-height) + clamp(0.75rem, 1.6vw, 1.5rem))
+      max(clamp(1.25rem, 2.5vw, 2.75rem), env(safe-area-inset-bottom));
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--dark);
+    color: var(--white);
+  }
+
+  .hero-photo,
+  .hero-media,
+  .hero::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-photo,
+  video.hero-media { z-index: -2; }
+
+  .hero-media {
+    object-fit: cover;
+    object-position: center 52%;
+  }
+
+  video.hero-media { object-position: center 47%; opacity: 0; transition: opacity 420ms ease; }
+  video[data-ready] { opacity: 1; }
+
+  .hero::after {
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      rgb(var(--photo-shade) / 81%),
+      rgb(var(--photo-shade) / 64%) var(--header-height),
+      rgb(var(--photo-shade) / 43%) calc(var(--header-height) + 3.25rem),
+      rgb(var(--photo-shade) / 10%) 46%,
+      rgb(var(--photo-shade) / 52%) 76%,
+      rgb(var(--photo-shade) / 70%) 100%
+    );
+    content: '';
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .hero-top p {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 8px var(--dark);
+  }
+
+  .film-button {
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding-inline: 0.95rem;
+    border: 1px solid color-mix(in srgb, var(--white) 65%, transparent);
+    border-radius: 99rem;
+    background: color-mix(in srgb, var(--dark) 75%, transparent);
+    color: var(--white);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .film-button:not([hidden]) { display: inline-flex; }
+  .film-button:hover { background: var(--dark); }
+
+  .film-icon {
+    width: 0.57rem;
+    height: 0.7rem;
+    border-inline: 2px solid currentColor;
+  }
+
+  [data-paused] .film-icon {
+    width: 0;
+    height: 0;
+    border: solid transparent;
+    border-width: 0.32rem 0 0.32rem 0.54rem;
+    border-left-color: currentColor;
+  }
+
+  h1 {
+    align-self: end;
+    margin: 0;
+    font: 400 min(24.2vw, 29rem, 50svh) / 0.78 var(--display);
+    letter-spacing: -0.038em;
+    text-align: center;
+    text-shadow: 0 0.055em 0.32em rgb(var(--photo-shade) / 29%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    video.hero-media { object-position: 56% center; }
+    h1 { font-size: 23vw; }
+  }
+
+  @media (max-width: 420px) {
+    .hero-top { gap: 0.5rem; }
+    .hero-top p { font-size: 0.75rem; letter-spacing: 0.08em; }
+    .film-button { gap: 0.4rem; padding-inline: 0.65rem; }
+  }
+
+  @media (max-width: 370px) {
+    .hero-top p { letter-spacing: 0.045em; }
+    .film-button { flex: none; padding-inline: 0.5rem; font-size: 0.8125rem; }
+  }
+</style>

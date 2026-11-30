@@ -1,0 +1,34 @@
+---
+import StayForm from './StayForm.astro';
+---
+
+<section id="booking" class="booking" aria-labelledby="booking-title" tabindex="-1">
+  <div class="booking-inner page-width">
+    <div data-reveal>
+      <h2 id="booking-title">Plan your stay</h2>
+      <p class="reply-note">Send us your dates and guest count on WhatsApp. We usually reply within minutes.</p>
+    </div>
+    <StayForm id="stay-planner" />
+  </div>
+</section>
+
+<style>
+  .booking {
+    background: radial-gradient(ellipse at 50% 0%, var(--dark-accent), var(--dark) 78%);
+    color: var(--white);
+    text-align: center;
+  }
+
+  .booking-inner { padding-block: clamp(4rem, 9vw, 9rem) clamp(4rem, 7vw, 7rem); }
+
+  #booking-title {
+    margin: 0;
+    font: 400 clamp(3.85rem, 8vw, 8rem) / 1 var(--display);
+    letter-spacing: -0.035em;
+  }
+
+  .reply-note {
+    margin: 0.85rem 0 clamp(1.9rem, 5vw, 4rem);
+    line-height: 1.5;
+  }
+</style>

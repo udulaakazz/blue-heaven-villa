@@ -1,0 +1,57 @@
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --reveal-distance: clamp(0.75rem, 1.7vw, 1.5rem);
+  }
+
+  [data-entrance]:not(:focus-within) {
+    animation: entrance 800ms var(--motion-ease) var(--entrance-delay, 0ms) backwards;
+  }
+
+  [data-entrance='title'] { --entrance-delay: 75ms; }
+  [data-entrance='detail'] { --entrance-delay: 150ms; }
+
+  [data-entrance='cover']:not(:focus-within) {
+    animation: settle-cover 1600ms var(--motion-ease);
+  }
+
+  [data-entrance='booking']:not(:focus-within) {
+    animation: entrance 720ms var(--motion-ease) 175ms backwards;
+    --entrance-opacity: 0.8;
+    --reveal-distance: 0.6rem;
+  }
+
+  [data-reveal-state='pending']:not(:focus-within) { opacity: 0; }
+
+  [data-reveal-state='revealing']:not(:focus-within) {
+    animation: rise-in 720ms var(--motion-ease) var(--reveal-delay, 0ms) backwards;
+  }
+
+  [data-reveal='photo'][data-reveal-state='revealing']:not(:focus-within) {
+    animation-name: uncover-photo;
+    animation-duration: 920ms;
+  }
+
+  @media (min-width: 801px) {
+    [data-reveal-group] > [data-reveal]:nth-child(2) { --reveal-delay: 65ms; }
+    [data-reveal-group] > [data-reveal]:nth-child(3) { --reveal-delay: 130ms; }
+    [data-reveal-group] > [data-reveal]:nth-child(4) { --reveal-delay: 195ms; }
+  }
+
+  @keyframes entrance {
+    from { opacity: var(--entrance-opacity, 0.45); translate: 0 var(--reveal-distance); }
+  }
+
+  @keyframes settle-cover {
+    from { scale: 1.045; }
+  }
+
+  @keyframes rise-in {
+    from { opacity: 0; translate: 0 var(--reveal-distance); }
+  }
+
+  @keyframes uncover-photo {
+    from { opacity: 0; clip-path: inset(0 0 16%); }
+    to { opacity: 1; clip-path: inset(0); }
+  }
+}

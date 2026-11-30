@@ -1,0 +1,128 @@
+---
+import StayForm from './StayForm.astro';
+---
+
+<dialog id="stay-dialog" aria-labelledby="stay-dialog-title">
+  <div class="dialog-content">
+    <div class="dialog-header">
+      <h2 id="stay-dialog-title" tabindex="-1">Plan your stay</h2>
+      <form method="dialog">
+        <button class="dialog-close" type="submit" aria-label="Close stay planner"></button>
+      </form>
+    </div>
+
+    <StayForm id="dialog-stay-planner" layout="dialog" />
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#stay-dialog')!;
+  const title = dialog.querySelector<HTMLElement>('#stay-dialog-title')!;
+  let opener: HTMLElement | null = null;
+
+  if (typeof dialog.showModal === 'function') {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-open-stay]')) {
+      link.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        event.preventDefault();
+        if (dialog.open) return;
+        const returnFocusId = link.dataset.stayReturnFocus;
+        opener = (returnFocusId && document.getElementById(returnFocusId)) || link;
+        dialog.showModal();
+        title.focus({ preventScroll: true });
+      });
+    }
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      opener?.focus({ preventScroll: true });
+      opener = null;
+    });
+  }
+</script>
+
+<style>
+  :global(html:has(#stay-dialog)) { scrollbar-gutter: stable; }
+
+  :global(html:has(#stay-dialog[open])) {
+    overflow: hidden;
+    background-color: var(--dark);
+  }
+
+  dialog {
+    width: min(33rem, calc(100% - 1.75rem));
+    max-height: calc(100dvh - 1.75rem);
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 1.5rem 4rem rgb(var(--photo-shade) / 38%);
+  }
+
+  dialog::backdrop {
+    background: color-mix(in srgb, var(--dark) 78%, transparent);
+    backdrop-filter: blur(4px);
+  }
+
+  .dialog-content { padding: clamp(1rem, 5vw, 2rem); }
+
+  .dialog-header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-block-end: clamp(1.125rem, 3vw, 1.65rem);
+  }
+
+  h2 {
+    margin: 0;
+    font: 400 clamp(2.5rem, 7vw, 3.6rem) / 0.95 var(--display);
+    letter-spacing: -0.025em;
+  }
+
+  h2:focus { outline: none; }
+
+  .dialog-close {
+    position: relative;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .dialog-close:hover { background: var(--sand); }
+
+  .dialog-close::before,
+  .dialog-close::after {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 0.9rem;
+    height: 1px;
+    background: currentColor;
+    transform: translate(-50%, -50%) rotate(45deg);
+    content: '';
+  }
+
+  .dialog-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: show-stay-dialog 180ms ease-out; }
+
+    @keyframes show-stay-dialog {
+      from { opacity: 0; transform: translateY(0.35rem); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  }
+</style>

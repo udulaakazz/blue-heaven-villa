@@ -1,0 +1,40 @@
+---
+import { villaWhatsAppMessageUrl } from '../data/villaContact';
+
+interface Props {
+  message: string;
+  context: string;
+  variant?: 'outline' | 'solid' | 'light' | 'text';
+}
+
+const { message, context, variant = 'text' } = Astro.props;
+---
+
+<a
+  class:list={['ask-link', variant === 'text' ? 'text-link' : 'button', {
+    'button-solid': variant === 'solid',
+    'ask-light': variant === 'light',
+  }]}
+  href={villaWhatsAppMessageUrl(`Hi Blue Heaven Villa! ${message}`)}
+  aria-label={`Ask for a recommendation about ${context} on WhatsApp`}
+  target="_blank"
+  rel="noopener noreferrer"
+>
+  Ask for a recommendation
+</a>
+
+<style>
+  .ask-link.text-link {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 2.75rem;
+    align-items: center;
+    font-size: 0.875rem;
+    text-decoration-thickness: 1px;
+  }
+
+  .ask-link.text-link:hover { text-decoration-thickness: 2px; }
+  .ask-light { border-color: #fffcf4; background: #fffcf4; color: #1c342f; }
+  .ask-light:hover { border-color: #e9bd82; background: #e9bd82; color: #1c342f; }
+  .ask-light:focus-visible { outline-color: #fffcf4; }
+</style>

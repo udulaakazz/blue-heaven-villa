@@ -1,0 +1,366 @@
+---
+import { getSiteNavigation, stayPlannerHref } from '../data/siteNavigation';
+
+interface Props {
+  links: ReturnType<typeof getSiteNavigation>;
+}
+
+const { links } = Astro.props;
+---
+
+<div class="mobile-navigation">
+  <button
+    id="mobile-menu-toggle"
+    class="menu-trigger"
+    type="button"
+    aria-label="Open menu"
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-controls="mobile-menu"
+    hidden
+  >
+    <span class="menu-icon" aria-hidden="true"></span>
+  </button>
+
+  <details class="menu-fallback">
+    <summary class="menu-trigger" aria-label="Menu">
+      <span class="menu-icon" aria-hidden="true"></span>
+    </summary>
+    <nav aria-label="Main navigation">
+      {links.map(({ label, href, current }) => <a href={href} aria-current={current}>{label}</a>)}
+    </nav>
+  </details>
+
+  <dialog id="mobile-menu" class="menu-dialog" aria-label="Menu" inert>
+    <div class="menu-layout">
+      <div class="menu-header">
+        <a class="menu-brand" href="/">
+          <span class="villa-mark" aria-hidden="true"></span>
+          <span>Blue Heaven Villa</span>
+        </a>
+        <button class="menu-close" type="button" aria-label="Close menu" autofocus>
+          <span class="menu-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="menu-content">
+        <nav aria-label="Main navigation">
+          <ul class="menu-links">
+            {links.map(({ label, href, current }, index) => (
+              <li style={`--link-order: ${index}`}>
+                <a href={href} aria-current={current}>
+                  <span>{label}</span>
+                  <span class="menu-arrow" aria-hidden="true"></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div class="menu-photo" aria-hidden="true"></div>
+      </div>
+
+      <div class="menu-footer">
+        <p>Ahangama, Sri Lanka</p>
+        <a
+          class="button button-on-dark menu-book"
+          href={stayPlannerHref}
+          data-open-stay
+          data-stay-return-focus="mobile-menu-toggle"
+          aria-haspopup="dialog"
+          aria-controls="stay-dialog"
+        >Plan your stay</a>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  const menu = document.querySelector<HTMLDialogElement>('#mobile-menu')!;
+  const trigger = document.querySelector<HTMLButtonElement>('#mobile-menu-toggle')!;
+  const fallback = document.querySelector<HTMLDetailsElement>('.menu-fallback')!;
+  const closeButton = menu.querySelector<HTMLButtonElement>('.menu-close')!;
+  const mobile = window.matchMedia('(max-width: 760px)');
+
+  if (typeof menu.showModal === 'function') {
+    trigger.hidden = false;
+    fallback.hidden = true;
+
+    function closeMenu() {
+      menu.close();
+      menu.inert = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (mobile.matches) trigger.focus({ preventScroll: true });
+    }
+
+    trigger.addEventListener('click', () => {
+      menu.scrollTop = 0;
+      menu.inert = false;
+      menu.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
+    });
+
+    closeButton.addEventListener('click', closeMenu);
+    menu.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeMenu();
+    });
+
+    // Close before a link scrolls the page or opens the stay dialog.
+    menu.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.target instanceof Element && event.target.closest('a')) closeMenu();
+    }, { capture: true });
+
+    mobile.addEventListener('change', () => {
+      if (!mobile.matches && menu.open) closeMenu();
+    });
+  }
+</script>
+
+<style>
+  .mobile-navigation { display: none; justify-self: end; }
+
+  @media (max-width: 760px) {
+    .mobile-navigation { display: block; }
+  }
+
+  .menu-trigger,
+  .menu-close {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .menu-trigger[hidden] { display: none; }
+
+  .menu-trigger:hover,
+  .menu-close:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+
+  .menu-icon {
+    position: relative;
+    width: 1.04rem;
+    height: 1rem;
+  }
+
+  .menu-icon::before,
+  .menu-icon::after {
+    position: absolute;
+    inset: calc(50% - 0.5px) 0 auto;
+    height: 1px;
+    background: currentColor;
+    content: '';
+  }
+
+  .menu-trigger .menu-icon::before { transform: translateY(-3px); }
+  .menu-trigger .menu-icon::after { transform: translateY(3px); }
+  .menu-close .menu-icon::before { transform: rotate(45deg); }
+  .menu-close .menu-icon::after { transform: rotate(-45deg); }
+
+  .menu-fallback summary { list-style: none; }
+  .menu-fallback summary::-webkit-details-marker { display: none; }
+
+  .menu-fallback nav {
+    position: absolute;
+    z-index: 1;
+    inset: 100% 0 auto;
+    display: grid;
+    padding: 0.5rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--white) 28%, transparent);
+    background: var(--dark);
+    color: var(--white);
+  }
+
+  .menu-fallback a { display: flex; min-height: 2.75rem; align-items: center; }
+  .menu-fallback a[aria-current] { color: var(--accent-on-dark); }
+
+  :global(html:has(#mobile-menu[open])) { overflow: hidden; }
+
+  .menu-dialog {
+    --menu-line: color-mix(in srgb, var(--white) 28%, transparent);
+    --menu-gutter: clamp(1.25rem, 6vw, 3rem);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: radial-gradient(ellipse at 100% 80%, var(--dark-accent), var(--dark) 76%);
+    color: var(--white);
+  }
+
+  .menu-dialog:not([open]),
+  .menu-dialog:not([open])::backdrop { pointer-events: none; }
+
+  .menu-dialog::backdrop { background: rgb(var(--photo-shade) / 48%); }
+
+  .menu-layout {
+    display: grid;
+    width: min(100%, 40rem);
+    min-height: 100%;
+    grid-template-rows: auto 1fr auto;
+    gap: clamp(1.1rem, 3.6svh, 2.75rem);
+    margin-inline: auto;
+    padding-block: calc(clamp(0.9rem, 2.5svh, 1.6rem) + env(safe-area-inset-top))
+      calc(clamp(1rem, 3.2svh, 2rem) + env(safe-area-inset-bottom));
+    padding-inline: max(var(--menu-gutter), env(safe-area-inset-left))
+      max(var(--menu-gutter), env(safe-area-inset-right));
+  }
+
+  .menu-header,
+  .menu-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .menu-brand {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.7rem;
+    font: 400 clamp(1.45rem, 5.7vw, 2rem) / 1 var(--display);
+    text-decoration: none;
+  }
+
+  .menu-brand .villa-mark { flex: none; }
+  .menu-close { flex: none; }
+
+  .menu-content {
+    display: grid;
+    align-content: center;
+    gap: clamp(1rem, 3.5svh, 2rem);
+  }
+
+  .menu-links {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--menu-line);
+    list-style: none;
+  }
+
+  .menu-links li { border-bottom: 1px solid var(--menu-line); }
+
+  .menu-links a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: clamp(0.28rem, 1.15svh, 0.75rem) 0.2rem;
+    font: 400 clamp(2.75rem, min(13vw, 7.3svh), 5rem) / 1.03 var(--display);
+    text-decoration: none;
+  }
+
+  .menu-links a:is([aria-current], :hover, :focus-visible) { color: var(--accent-on-dark); }
+  .menu-links a:focus-visible { outline-offset: -2px; }
+
+  .menu-arrow {
+    position: relative;
+    display: block;
+    width: 1.05rem;
+    height: 1px;
+    flex: none;
+    margin-inline-end: 0.35rem;
+    background: currentColor;
+    transition: transform 220ms ease-out;
+  }
+
+  .menu-arrow::after {
+    position: absolute;
+    inset: 50% 0 auto auto;
+    width: 0.46rem;
+    height: 0.46rem;
+    border-top: 1px solid currentColor;
+    border-right: 1px solid currentColor;
+    transform: translateY(-50%) rotate(45deg);
+    content: '';
+  }
+
+  .menu-links a:is(:hover, :focus-visible) .menu-arrow { transform: translateX(2px); }
+
+  .menu-photo {
+    height: clamp(6.5rem, 22svh, 13rem);
+    border: 1px solid var(--menu-line);
+    border-radius: 0.25rem clamp(3rem, 16vw, 6.5rem) 0.25rem 0.25rem;
+    background:
+      linear-gradient(0deg, rgb(var(--photo-shade) / 28%), transparent 65%),
+      url('/images/villa/courtyard-columns.webp') center 57% / cover;
+  }
+
+  .menu-footer p {
+    margin: 0;
+    color: color-mix(in srgb, var(--white) 83%, transparent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .menu-book {
+    flex: none;
+    padding-inline: 1rem;
+  }
+
+  @media (max-height: 560px) {
+    .menu-photo { display: none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-dialog {
+      clip-path: inset(0 0 100% 0);
+      transition: clip-path 320ms cubic-bezier(0.5, 0, 0.7, 0.2),
+        display 320ms allow-discrete, overlay 320ms allow-discrete;
+    }
+
+    .menu-dialog[open] {
+      clip-path: inset(0);
+      transition-duration: 520ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @starting-style {
+      .menu-dialog[open] { clip-path: inset(0 0 100% 0); }
+    }
+
+    .menu-dialog::backdrop {
+      opacity: 0;
+      transition: opacity 320ms ease, display 320ms allow-discrete, overlay 320ms allow-discrete;
+    }
+
+    .menu-dialog[open]::backdrop { opacity: 1; }
+
+    @starting-style {
+      .menu-dialog[open]::backdrop { opacity: 0; }
+    }
+
+    .menu-dialog[open] .menu-links a {
+      animation: menu-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) calc(70ms + 45ms * var(--link-order)) both;
+    }
+
+    .menu-dialog[open] .menu-photo,
+    .menu-dialog[open] .menu-footer {
+      animation: menu-reveal 600ms cubic-bezier(0.22, 1, 0.36, 1) 230ms both;
+    }
+
+    @keyframes menu-reveal {
+      from { opacity: 0; transform: translateY(0.9rem); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  }
+</style>

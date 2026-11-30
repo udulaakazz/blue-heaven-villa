@@ -1,0 +1,20 @@
+---
+import { themeOptions, themeStorageKey } from '../data/siteThemes';
+
+interface Props {
+  surface?: 'dark' | 'paper';
+}
+
+const { surface = 'paper' } = Astro.props;
+const themeIds = themeOptions.map(({ id }) => id);
+---
+
+<meta name="theme-color" content={surface === 'dark' ? '#112740' : '#eef4f8'} data-theme-surface={surface} />
+<script define:vars={{ themeIds, themeStorageKey }}>
+  try {
+    const savedTheme = localStorage.getItem(themeStorageKey);
+    if (themeIds.includes(savedTheme)) document.documentElement.dataset.theme = savedTheme;
+  } catch {
+    // The default palette is available when storage is blocked.
+  }
+</script>

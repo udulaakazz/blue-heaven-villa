@@ -1,0 +1,281 @@
+---
+interface Props {
+  variant?: 'spaces' | 'amenities';
+}
+
+const { variant = 'spaces' } = Astro.props;
+const isAmenities = variant === 'amenities';
+const sectionId = isAmenities ? 'amenities' : 'villa-features';
+const titleId = isAmenities ? 'amenities-title' : 'features-title';
+
+const spaces = [
+  {
+    icon: 'courtyard-icon',
+    title: 'Leafy courtyard',
+    description: 'Take your morning coffee outside among the potted plants and shade trees.',
+  },
+  {
+    icon: 'bed-icon',
+    title: 'Four-poster beds',
+    description: 'After a day out in Ahangama, come back to a wooden four-poster bed and fresh linens.',
+  },
+  {
+    icon: 'lounge-icon',
+    title: 'Upstairs lounge',
+    description: 'Stretch out on the sectional sofa for a quiet afternoon or a catch-up with friends.',
+  },
+  {
+    icon: 'dining-icon',
+    title: 'Kitchens & dining',
+    description: 'Pick up fresh ingredients in town, cook at the villa, and share a meal on the veranda.',
+  },
+];
+
+const amenities = [
+  {
+    iconPath: 'M6 18a27 27 0 0 1 36 0M12 24a18 18 0 0 1 24 0m-18 6a9 9 0 0 1 12 0M24 36h.01',
+    title: 'Wi-Fi',
+    description: 'Stay connected at the villa and plan your time in Ahangama.',
+  },
+  {
+    iconPath: 'M8 23l4-10a3 3 0 0 1 3-2h18a3 3 0 0 1 3 2l4 10M8 23a3 3 0 0 0-3 3v8h38v-8a3 3 0 0 0-3-3H8Zm2 11v4h6v-4m16 0v4h6v-4M11 28h5m16 0h5',
+    title: 'Airport transfers',
+    description: 'Ask us about airport pickup, drop-off or scooter hire.',
+  },
+  {
+    iconPath: 'M7 32h26a4 4 0 0 1 0 8H11a4 4 0 0 1-4-4v-4Zm3-8h22a4 4 0 0 1 0 8H10a4 4 0 0 1 0-8Zm-2 12h24m-21-8h20M37 6v12m-6-6h12',
+    title: 'Housekeeping',
+    description: 'Let us know if you’d like housekeeping during your stay.',
+  },
+  {
+    iconPath: 'M5 33h38M9 29a15 15 0 0 1 30 0H9Zm15-15v-4m-3 0h6M10 37h28',
+    title: 'Breakfast',
+    description: 'Ask about breakfast options, or make your own in the villa kitchen.',
+  },
+];
+
+const features = isAmenities ? amenities : spaces;
+---
+
+<section id={sectionId} class:list={['villa-features', { 'villa-amenities': isAmenities }]} aria-labelledby={titleId}>
+  <div class="features-backdrop" aria-hidden="true">
+    <img
+      src="/images/villa/lounge-and-staircase.webp"
+      srcset="/images/villa/lounge-and-staircase-840.webp 840w, /images/villa/lounge-and-staircase.webp 1680w"
+      sizes="100vw"
+      alt=""
+      width="1680"
+      height="1120"
+      decoding="async"
+      loading="lazy"
+    />
+  </div>
+
+  <div class="features-layout page-width">
+    <h2 id={titleId} data-reveal>{isAmenities ? 'Amenities & services' : 'Room to relax, cook, and spend time together'}</h2>
+
+    <ul class="features-list" role="list" data-reveal-group>
+      {features.map((feature) => (
+        <li class="feature" data-reveal>
+          {'iconPath' in feature ? (
+            <svg class="amenity-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={feature.iconPath} />
+            </svg>
+          ) : (
+            <span class:list={['feature-icon', feature.icon]} aria-hidden="true"></span>
+          )}
+          <h3>{feature.title}</h3>
+          <p>{feature.description}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .villa-features {
+    --feature-rule: color-mix(in srgb, var(--white) 24%, transparent);
+    position: relative;
+    isolation: isolate;
+    background: var(--dark);
+    color: var(--white);
+  }
+
+  .features-backdrop {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .features-backdrop img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 40%;
+  }
+
+  .features-backdrop::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgb(var(--feature-shade) / 39%), transparent 72%),
+      linear-gradient(
+        180deg,
+        rgb(var(--feature-shade) / 57%),
+        rgb(var(--feature-shade) / 26%) 32%,
+        rgb(var(--feature-shade) / 85%) 72%,
+        var(--dark) 100%
+      );
+    content: '';
+  }
+
+  .features-layout {
+    display: flex;
+    min-height: clamp(48rem, 100svh, 68rem);
+    margin-inline: auto;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(10rem, 25svh, 18rem);
+    padding-block: clamp(4.5rem, 8vw, 9.5rem) clamp(4.75rem, 7vw, 8.5rem);
+  }
+
+  h2 {
+    max-width: 17em;
+    margin: 0;
+    font: 600 clamp(2.45rem, 3.45vw, 4.25rem) / 1.12 var(--editorial);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    text-shadow: 0 2px 12px rgb(var(--photo-shade) / 54%);
+  }
+
+  .features-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .feature {
+    min-width: 0;
+    padding: 0.45rem clamp(1rem, 2.5vw, 2.55rem) 1.2rem;
+    border-inline-start: 1px solid var(--feature-rule);
+  }
+
+  .feature:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .feature:last-child { padding-inline-end: 0; }
+
+  .feature-icon {
+    display: block;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin: 0 0 1.1rem -0.2rem;
+    background: url('/images/villa/feature-icons.png') no-repeat;
+    background-size: 13rem 3.25rem;
+  }
+
+  .bed-icon { background-position-x: -3.25rem; }
+  .lounge-icon { background-position-x: -6.5rem; }
+  .dining-icon { background-position-x: -9.75rem; }
+
+  .amenity-icon {
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0 0 1rem -0.2rem;
+    color: var(--accent-on-dark);
+  }
+
+  h3 {
+    margin: 0 0 0.8rem;
+    font: 600 clamp(1.55rem, 1.85vw, 2.2rem) / 1.1 var(--editorial);
+  }
+
+  p {
+    max-width: 34ch;
+    margin: 0;
+    color: var(--soft-surface);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .villa-amenities .features-layout {
+    min-height: 0;
+    gap: clamp(1.5rem, 3vw, 3rem);
+    padding-block: clamp(3.25rem, 5.25vw, 6rem);
+  }
+
+  .villa-amenities .features-backdrop::after {
+    background: linear-gradient(180deg, rgb(var(--feature-shade) / 76%), rgb(var(--feature-shade) / 93%));
+  }
+
+  @media (max-width: 1020px) {
+    .features-layout { min-height: 0; gap: clamp(10rem, 25vw, 15rem); }
+    .features-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .feature { padding-block: 1.25rem 1.6rem; }
+
+    .feature:nth-child(odd) {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+
+    .feature:nth-child(even) { padding-inline-end: 0; }
+    .feature:nth-child(n + 3) { border-block-start: 1px solid var(--feature-rule); }
+  }
+
+  @media (max-width: 590px) {
+    .features-backdrop {
+      bottom: auto;
+      height: 34rem;
+    }
+
+    .features-backdrop img { object-position: 45% center; }
+
+    .features-backdrop::after {
+      background: linear-gradient(
+        180deg,
+        rgb(var(--feature-shade) / 72%),
+        rgb(var(--feature-shade) / 56%) 36%,
+        var(--dark) 100%
+      );
+    }
+
+    .features-layout { gap: clamp(8.5rem, 40vw, 12rem); padding-block: 3.75rem 3.5rem; }
+    h2 { max-width: 16ch; font-size: clamp(2.45rem, 9vw, 3.4rem); }
+    .features-list { grid-template-columns: minmax(0, 1fr); }
+
+    .feature:nth-child(n) {
+      padding-inline: 0;
+      border-inline-start: 0;
+    }
+
+    .feature:nth-child(n + 2) { border-block-start: 1px solid var(--feature-rule); }
+    .feature:last-child { padding-block-end: 0; }
+    .feature-icon { margin-bottom: 0.65rem; }
+    h3 { margin-bottom: 0.55rem; }
+
+    .villa-amenities .features-backdrop { inset: 0; height: auto; }
+
+    .villa-amenities .feature {
+      display: grid;
+      grid-template-columns: 2.45rem minmax(0, 1fr);
+      column-gap: 0.9rem;
+    }
+
+    .amenity-icon {
+      width: 2.45rem;
+      height: 2.45rem;
+      grid-row: span 2;
+      margin-block-end: 0;
+    }
+
+    .villa-amenities h3,
+    .villa-amenities p { grid-column: 2; }
+  }
+</style>

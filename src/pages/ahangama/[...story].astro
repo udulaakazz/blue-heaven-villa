@@ -1,0 +1,101 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import AskRecommendation from '../../components/AskRecommendation.astro';
+import { ahangamaStories } from '../../data/ahangamaStories';
+
+type Props = { story: (typeof ahangamaStories)[number] };
+
+export function getStaticPaths() {
+  return ahangamaStories.map((story) => ({ params: { story: story.slug }, props: { story } }));
+}
+
+const { story } = Astro.props;
+const { title, summary, credit } = story;
+---
+
+<SiteLayout
+  title={story.seoTitle}
+  description={summary}
+  image={story.image}
+  articleHeadline={title}
+  parentBreadcrumb={{ name: 'Ahangama travel guide', path: '/ahangama/' }}
+  mainClass="story-page page-width"
+>
+  <article class="article">
+    <a class="text-link story-back" href="/ahangama/#stories">Stories from Ahangama</a>
+    <h1 data-entrance="title">{title}</h1>
+    <p class="story-summary" data-entrance="detail">{summary}</p>
+    <figure>
+      <img {...story.image} decoding="async" fetchpriority="high" />
+      <figcaption>
+        <a href={credit.source} target="_blank" rel="noopener noreferrer">{credit.photographer}</a>
+        {'license' in credit && <> · <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer">{credit.license}</a></>}
+        {' · '}{credit.edits}
+      </figcaption>
+    </figure>
+    <div class="article-copy">
+      {story.sections.map(({ heading, copy, link }) => (
+        <section data-reveal>
+          <h2>{heading}</h2>
+          <p>{copy}</p>
+          <a class="text-link" href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
+        </section>
+      ))}
+      <div class="story-actions">
+        <AskRecommendation message={story.message} context={title.toLowerCase()} variant="solid" />
+        <a class="text-link" href="/ahangama/#things-to-do">Explore more things to do</a>
+      </div>
+    </div>
+  </article>
+</SiteLayout>
+
+<style>
+  :global(.story-page) { padding-block: var(--page-intro-space) clamp(4rem, 7vw, 7rem); }
+
+  .story-back {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    margin-bottom: 0.55rem;
+    font-size: 0.875rem;
+  }
+
+  h1, h2 { margin: 0; text-wrap: balance; }
+  h1 { font: 400 clamp(3rem, 7vw, 6.5rem) / .95 var(--display); }
+  h2 { font: 400 clamp(1.9rem, 3.2vw, 3rem) / 1.1 var(--display); }
+  p { color: var(--muted); line-height: 1.58; }
+
+  .article { max-width: 64rem; margin-inline: auto; }
+  .story-summary { max-width: 40rem; margin: 1.05rem 0 1.7rem; font-size: 1.125rem; }
+  figure { margin: 0; }
+
+  figure img {
+    width: 100%;
+    aspect-ratio: 1.85;
+    object-fit: cover;
+  }
+
+  figcaption { margin-top: 0.45rem; color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
+
+  .article-copy {
+    display: grid;
+    max-width: 42rem;
+    justify-items: start;
+    gap: 2.2rem;
+    margin: clamp(1.8rem, 4vw, 3.5rem) auto 0;
+  }
+
+  .article-copy p { margin: 0.65rem 0; }
+  .article-copy .text-link { display: inline-flex; min-height: 2.75rem; align-items: center; }
+
+  .story-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.4rem;
+  }
+
+  @media (max-width: 650px) {
+    figure img { aspect-ratio: 1.4; }
+  }
+</style>
